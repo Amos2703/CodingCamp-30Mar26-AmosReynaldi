@@ -8,7 +8,7 @@
   let chartInstance = null;
 
   // ── Active month (YYYY-MM) ────────────────────────────────────────────────
-  var activeMonth = ''; // diset saat init ke bulan sekarang
+  var activeMonth = ''; // set on init to current month
 
   // ── Default & custom categories ───────────────────────────────────────────
 
@@ -108,8 +108,7 @@
   function renderCategorySelect() {
     var select = document.getElementById('category');
     var current = select.value;
-    select.innerHTML = '<option value="">Pilih kategori</option>';
-    categories.forEach(function (cat) {
+    select.innerHTML = '<option value="">Select a category</option>';    categories.forEach(function (cat) {
       var opt = document.createElement('option');
       opt.value = cat;
       opt.textContent = cat;
@@ -136,11 +135,11 @@
       var delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'category-delete-btn';
-      delBtn.setAttribute('aria-label', 'Hapus kategori ' + cat);
+      delBtn.setAttribute('aria-label', 'Delete category ' + cat);
       delBtn.textContent = '✕';
       if (usedCats[cat]) {
         delBtn.disabled = true;
-        delBtn.title = 'Kategori masih digunakan';
+        delBtn.title = 'Category is still in use';
       }
       delBtn.addEventListener('click', function () {
         deleteCategory(cat);
@@ -158,7 +157,7 @@
     categories.forEach(function (cat) {
       var label = document.createElement('label');
       label.setAttribute('for', 'limit-' + cat.toLowerCase());
-      label.textContent = 'Limit ' + cat + ' (Rp)';
+      label.textContent = cat + ' Limit (Rp)';
 
       var input = document.createElement('input');
       input.type = 'number';
@@ -180,11 +179,11 @@
     var errorEl = document.getElementById('category-error');
     var trimmed = name.trim();
     if (!trimmed) {
-      if (errorEl) errorEl.textContent = 'Nama kategori tidak boleh kosong.';
+      if (errorEl) errorEl.textContent = 'Category name cannot be empty.';
       return;
     }
     if (categories.some(function (c) { return c.toLowerCase() === trimmed.toLowerCase(); })) {
-      if (errorEl) errorEl.textContent = 'Kategori sudah ada.';
+      if (errorEl) errorEl.textContent = 'Category already exists.';
       return;
     }
     if (errorEl) errorEl.textContent = '';
@@ -197,7 +196,7 @@
 
   function deleteCategory(cat) {
     var used = transactions.some(function (t) { return t.category === cat; });
-    if (used) return; // tombol sudah disabled, tapi guard tetap ada
+    if (used) return; // button already disabled, but guard remains
     categories = categories.filter(function (c) { return c !== cat; });
     Limit_Manager.removeLimitFor(cat);
     saveCategories();
@@ -216,7 +215,7 @@
     if (monthTx.length === 0) {
       var empty = document.createElement('li');
       empty.className = 'empty-state';
-      empty.textContent = 'Belum ada transaksi di bulan ini.';
+      empty.textContent = 'No transactions this month.';
       list.appendChild(empty);
       return;
     }
@@ -238,15 +237,15 @@
             (t.date ? '<span class="transaction-date">' + escapeHtml(formatDate(t.date)) + '</span>' : '') +
           '</span>' +
         '</span>' +
-        '<span class="transaction-amount">Rp' + t.amount.toLocaleString('id-ID') + '</span>' +
-        '<button data-id="' + t.id + '" aria-label="Hapus ' + escapeHtml(t.name) + '">Hapus</button>';
+        '<span class="transaction-amount">Rp ' + t.amount.toLocaleString('en-US') + '</span>' +
+        '<button data-id="' + t.id + '" aria-label="Delete ' + escapeHtml(t.name) + '">Delete</button>';
       list.appendChild(li);
     });
   }
 
   function renderBalance() {
     var display = document.getElementById('balance-display');
-    display.textContent = 'Total ' + formatMonth(activeMonth) + ': Rp' + computeBalance().toLocaleString('id-ID');
+    display.textContent = 'Total ' + formatMonth(activeMonth) + ': Rp ' + computeBalance().toLocaleString('en-US');
   }
 
   function renderChart() {
@@ -355,7 +354,7 @@
         if (val === '') { newLimits[cat] = null; return; }
         var num = Number(val);
         if (!isFinite(num) || num <= 0) {
-          if (errorEl) errorEl.textContent = 'Masukkan angka positif untuk limit ' + cat + '.';
+        if (errorEl) errorEl.textContent = 'Please enter a positive number for the ' + cat + ' limit.';
           valid = false;
         } else {
           newLimits[cat] = num;
@@ -411,7 +410,7 @@
     if (!dateStr) return '';
     var parts = dateStr.split('-');
     if (parts.length !== 3) return dateStr;
-    var months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     var d = parseInt(parts[2], 10);
     var m = parseInt(parts[1], 10) - 1;
     var y = parts[0];
@@ -433,9 +432,9 @@
     return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   }
 
-  // Format "YYYY-MM" → "Januari 2025"
-  var MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni',
-                     'Juli','Agustus','September','Oktober','November','Desember'];
+  // Format "YYYY-MM" → "January 2025"
+  var MONTH_NAMES = ['January','February','March','April','May','June',
+                     'July','August','September','October','November','December'];
   function formatMonth(ym) {
     var parts = ym.split('-');
     return MONTH_NAMES[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
@@ -466,10 +465,10 @@
 
   function validateForm(name, amount, category) {
     var errors = [];
-    if (!name || name.trim() === '') errors.push('Nama item wajib diisi.');
+    if (!name || name.trim() === '') errors.push('Item name is required.');
     var parsed = parseFloat(amount);
-    if (amount === '' || isNaN(parsed) || parsed <= 0) errors.push('Amount harus angka positif.');
-    if (!category || category === '') errors.push('Pilih kategori.');
+    if (amount === '' || isNaN(parsed) || parsed <= 0) errors.push('Amount must be a positive number.');
+    if (!category || category === '') errors.push('Please select a category.');
     return errors;
   }
 
@@ -489,7 +488,7 @@
     errorsEl.innerHTML = '';
     addTransaction(name.trim(), parseFloat(amount), category, date);
     event.target.reset();
-    // Reset date ke hari ini setelah submit
+    // Reset date to today after submit
     if (dateInput) dateInput.value = todayString();
   }
 
@@ -505,11 +504,11 @@
     transactions = loadTransactions();
     Limit_Manager.loadLimits();
 
-    // Set active month ke bulan sekarang
+    // Set active month to current month
     activeMonth = thisMonthString();
     renderMonthNav();
 
-    // Set default tanggal ke hari ini
+    // Set default date to today
     var dateInput = document.getElementById('date');
     if (dateInput) dateInput.value = todayString();
 
