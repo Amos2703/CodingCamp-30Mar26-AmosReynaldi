@@ -7,6 +7,9 @@
   let transactions = [];
   let chartInstance = null;
 
+  // ── Active month (YYYY-MM) ────────────────────────────────────────────────
+  var activeMonth = ''; // diset saat init ke bulan sekarang
+
   // ── Default & custom categories ───────────────────────────────────────────
 
   const DEFAULT_CATEGORIES = ['Food', 'Transport', 'Fun'];
@@ -89,12 +92,12 @@
   // ── Computations ──────────────────────────────────────────────────────────
 
   function computeBalance() {
-    return transactions.reduce(function (sum, t) { return sum + t.amount; }, 0);
+    return getMonthTransactions().reduce(function (sum, t) { return sum + t.amount; }, 0);
   }
 
   function computeCategoryTotals() {
     var totals = {};
-    transactions.forEach(function (t) {
+    getMonthTransactions().forEach(function (t) {
       totals[t.category] = (totals[t.category] || 0) + t.amount;
     });
     return totals;
@@ -209,8 +212,16 @@
   function renderTransactionList() {
     var list = document.getElementById('transaction-list');
     list.innerHTML = '';
+    var monthTx = getMonthTransactions();
+    if (monthTx.length === 0) {
+      var empty = document.createElement('li');
+      empty.className = 'empty-state';
+      empty.textContent = 'Belum ada transaksi di bulan ini.';
+      list.appendChild(empty);
+      return;
+    }
     var runningTotals = {};
-    transactions.forEach(function (t) {
+    monthTx.forEach(function (t) {
       runningTotals[t.category] = (runningTotals[t.category] || 0) + t.amount;
       var limit = Limit_Manager.getLimitFor(t.category);
       var isOver = limit !== null && runningTotals[t.category] > limit;
@@ -235,7 +246,7 @@
 
   function renderBalance() {
     var display = document.getElementById('balance-display');
-    display.textContent = 'Total: Rp' + computeBalance().toLocaleString('id-ID');
+    display.textContent = 'Total ' + formatMonth(activeMonth) + ': Rp' + computeBalance().toLocaleString('id-ID');
   }
 
   function renderChart() {
@@ -416,6 +427,41 @@
     return y + '-' + m + '-' + d;
   }
 
+  // Returns "YYYY-MM" for today
+  function thisMonthString() {
+    var now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  }
+
+  // Format "YYYY-MM" → "Januari 2025"
+  var MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni',
+                     'Juli','Agustus','September','Oktober','November','Desember'];
+  function formatMonth(ym) {
+    var parts = ym.split('-');
+    return MONTH_NAMES[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+  }
+
+  // Navigate active month by delta (-1 or +1)
+  function shiftMonth(delta) {
+    var parts = activeMonth.split('-');
+    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1 + delta, 1);
+    activeMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    renderAll();
+    renderMonthNav();
+  }
+
+  function renderMonthNav() {
+    var label = document.getElementById('month-label');
+    if (label) label.textContent = formatMonth(activeMonth);
+  }
+
+  // Returns transactions filtered to activeMonth
+  function getMonthTransactions() {
+    return transactions.filter(function (t) {
+      return t.date && t.date.slice(0, 7) === activeMonth;
+    });
+  }
+
   // ── Validation & Form ─────────────────────────────────────────────────────
 
   function validateForm(name, amount, category) {
@@ -459,6 +505,10 @@
     transactions = loadTransactions();
     Limit_Manager.loadLimits();
 
+    // Set active month ke bulan sekarang
+    activeMonth = thisMonthString();
+    renderMonthNav();
+
     // Set default tanggal ke hari ini
     var dateInput = document.getElementById('date');
     if (dateInput) dateInput.value = todayString();
@@ -491,6 +541,9 @@
     document.getElementById('set-limit-btn').addEventListener('click', function () {
       Limit_Manager.setLimitsFromInputs();
     });
+
+    document.getElementById('prev-month').addEventListener('click', function () { shiftMonth(-1); });
+    document.getElementById('next-month').addEventListener('click', function () { shiftMonth(1); });
 
     renderAll();
   }
